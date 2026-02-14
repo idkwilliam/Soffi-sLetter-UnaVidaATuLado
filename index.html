@@ -1,0 +1,281 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>">
+  <title>Una vida a tu lado</title>
+</head>
+
+<body>
+  <div class="heart-rain" aria-hidden="true"></div>
+  <audio id="bgMusic" loop autoplay preload="auto" playsinline>
+    <source src="audio/Patrick Watson - Je te laisserai des mots.mp3" type="audio/mpeg">
+  </audio>
+
+  <section class="intro-screen" id="introScreen" aria-label="Pantalla de bienvenida">
+    <div class="intro-card">
+      <h1>Una vida a tu lado ❤️</h1>
+      <p>Espero que te guste :)</p>
+      <p>Made with love</p>
+      <button type="button" id="enterBookBtn">Abrir flipbook</button>
+    </div>
+  </section>
+
+  <div class="scene" id="bookScene" aria-hidden="true">
+    <div class="flipbook">
+      <!-- Portada exterior -->
+      <div class="sheet hard front-cover" data-density="hard"></div>
+
+      <!-- Interior de la portada (lo que se ve al voltear la primera pÃ¡gina) -->
+      <div class="sheet hard inside-front" data-density="hard">
+        <div class="inside-content"></div>
+      </div>
+
+      <!-- PÃ¡gina de introducciÃ³n -->
+      <div class="sheet page" style="background-image: url('images/Index.png') !important; background-size: cover; background-position: center; background-repeat: no-repeat;">
+      </div>
+
+      <!-- Tus pÃ¡ginas de contenido (ejemplos, puedes cambiar o agregar mÃ¡s) -->
+      <div class="sheet page" style="background-image: url('images/Pag-1.png') !important; background-size: cover; background-position: center; background-repeat: no-repeat;">
+      <!-- VacÃ­o -->
+      </div>
+
+      <div class="sheet page" style="background-image: url('images/Pag-2.png') !important; background-size: cover; background-position: center; background-repeat: no-repeat;">
+      <!-- VacÃ­o -->
+      </div>
+
+      <div class="sheet page" style="background-image: url('images/Pag-3.png') !important; background-size: cover; background-position: center; background-repeat: no-repeat;">
+      <!-- VacÃ­o -->
+      </div>
+
+      <div class="sheet page" style="background-image: url('images/Pag-4.png') !important; background-size: cover; background-position: center; background-repeat: no-repeat;">
+      <!-- VacÃ­o -->
+      </div>
+
+      <div class="sheet page" style="background-image: url('images/Pag-5.png') !important; background-size: cover; background-position: center; background-repeat: no-repeat;">
+      <!-- VacÃ­o -->
+      </div>
+
+      <div class="sheet page" style="background-image: url('images/Pag-6.png') !important; background-size: cover; background-position: center; background-repeat: no-repeat;">
+      <!-- VacÃ­o -->
+      </div>
+
+      <div class="sheet page" style="background-image: url('images/Pag-7.png') !important; background-size: cover; background-position: center; background-repeat: no-repeat;">
+      <!-- VacÃ­o -->
+      </div>
+
+      <!-- Interior de la contraportada -->
+      <div class="sheet hard inside-back" data-density="hard">
+        <!-- Puedes dejar vacÃ­o o poner algo bonito -->
+        <div class="inside-back-content"></div>
+      </div>
+
+      <!-- Contraportada exterior -->
+      <div class="sheet hard back-cover" data-density="hard"></div>
+    </div>
+  </div>
+
+  <script src="jquery.js"></script>
+  <script src="turn.js"></script>
+  <script>
+    const bookElement = document.querySelector(".flipbook");
+    const $book = $(".flipbook");
+    const bgMusic = document.getElementById("bgMusic");
+    let hasBookStarted = false;
+    let resizeTimer = null;
+
+    const MOBILE_BP = 900;
+    const MOBILE_HEIGHT_RATIO = 1.38;
+    const MOBILE_WIDTH_FACTOR = 0.62;
+    const MOBILE_MIN_WIDTH = 170;
+    const MOBILE_MAX_WIDTH = 250;
+    const DOUBLE_RATIO = MOBILE_HEIGHT_RATIO / 2;
+
+    function playBackgroundMusic() {
+      if (!bgMusic) return;
+      bgMusic.volume = 0.6;
+      const playPromise = bgMusic.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function viewportSize() {
+      return {
+        vw: Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0),
+        vh: Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0)
+      };
+    }
+
+    function bookSize() {
+      const { vw, vh } = viewportSize();
+
+      if (vw < MOBILE_BP) {
+        const isLandscape = vw > vh;
+
+        if (isLandscape) {
+          const availableWidth = Math.max(280, vw - 28);
+          const availableHeight = Math.max(190, vh - 26);
+          let width = availableWidth;
+          let height = Math.round(width * DOUBLE_RATIO);
+
+          if (height > availableHeight) {
+            height = availableHeight;
+            width = Math.round(height / DOUBLE_RATIO);
+          }
+
+          return { vw, width, height, displayMode: "double" };
+        }
+
+        let width = Math.round(vw * MOBILE_WIDTH_FACTOR);
+        width = Math.min(MOBILE_MAX_WIDTH, Math.max(MOBILE_MIN_WIDTH, width));
+        let height = Math.round(width * MOBILE_HEIGHT_RATIO);
+        const mobileMaxHeight = Math.max(280, vh - 64);
+
+        if (height > mobileMaxHeight) {
+          height = mobileMaxHeight;
+          width = Math.round(height / MOBILE_HEIGHT_RATIO);
+        }
+
+        return { vw, width, height, displayMode: "single" };
+      }
+
+
+      const availableWidth = Math.max(220, vw - 32);
+      const availableHeight = Math.max(165, vh - 110);
+      let width = Math.min(560, availableWidth);
+      let height = Math.round((width * 3) / 4);
+
+      if (height > availableHeight) {
+        height = availableHeight;
+        width = Math.round((height * 4) / 3);
+      }
+
+      return { vw, width, height, displayMode: "double" };
+    }
+
+    function enableDesktopMode(width, height, isSingle) {
+
+      if ($book.data("turn")) {
+        $book.turn("size", width, height);
+        $book.turn("display", isSingle ? "single" : "double");
+        return;
+      }
+
+      $book.turn({
+        width,
+        height,
+        display: isSingle ? "single" : "double",
+        autoCenter: true,
+        acceleration: true,
+        gradients: true
+      });
+    }
+
+    function setupBook() {
+      const { width, height, displayMode } = bookSize();
+
+      bookElement.style.width = `${width}px`;
+      bookElement.style.height = `${height}px`;
+
+      if ($book.data("turn")) {
+        const currentPage = $book.turn("page");
+        $book.turn("size", width, height);
+        $book.turn("display", displayMode);
+        $book.turn("resize");
+        $book.turn("page", currentPage);
+        return;
+      }
+
+
+      $book.turn({
+        width,
+        height,
+        display: displayMode,
+        autoCenter: true,
+        acceleration: true,
+        gradients: true
+      });
+    }
+
+
+    function createHeartRain() {
+      const rain = document.querySelector('.heart-rain');
+      if (!rain) return;
+
+      const heartsCount = 28;
+      const fragment = document.createDocumentFragment();
+
+      for (let i = 0; i < heartsCount; i += 1) {
+        const heart = document.createElement('span');
+        const duration = 7 + Math.random() * 8;
+
+        heart.className = 'heart';
+        heart.textContent = '❤';
+        heart.style.setProperty('--left', `${Math.random() * 100}vw`);
+        heart.style.setProperty('--size', `${14 + Math.random() * 22}px`);
+        heart.style.setProperty('--duration', `${duration.toFixed(2)}s`);
+        heart.style.setProperty('--delay', `${(-Math.random() * duration).toFixed(2)}s`);
+        heart.style.setProperty('--drift', `${-45 + Math.random() * 90}px`);
+
+        fragment.appendChild(heart);
+      }
+
+      rain.appendChild(fragment);
+    }
+
+    function setupIntro() {
+      const intro = document.getElementById('introScreen');
+      const button = document.getElementById('enterBookBtn');
+      const scene = document.getElementById('bookScene');
+
+      if (!intro || !button || !scene) return;
+
+      button.addEventListener('click', () => {
+        playBackgroundMusic();
+        intro.classList.add('is-hidden');
+        scene.classList.add('is-visible');
+        scene.removeAttribute('aria-hidden');
+        button.blur();
+
+        if (!hasBookStarted) {
+          window.setTimeout(() => {
+            setupBook();
+            hasBookStarted = true;
+          }, 120);
+        }
+
+        window.setTimeout(() => {
+          intro.setAttribute('hidden', 'hidden');
+        }, 700);
+      });
+    }
+
+    function scheduleLayout() {
+      if (!hasBookStarted) return;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        setupBook();
+      }, 180);
+    }
+
+    window.addEventListener("resize", scheduleLayout);
+    window.addEventListener("orientationchange", scheduleLayout);
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          setupBook();
+        }, 150);
+      });
+    }
+
+    createHeartRain();
+    setupIntro();
+  </script>
+</body>
+</html>
